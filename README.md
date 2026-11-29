@@ -144,7 +144,7 @@ Kamera döngüsü arka planda çalışır. İki ayrıntı önemlidir:
 
 ![Eğitim tamamlandı](screenshots/03-egitim-tamamlandi.png)
 
-**Canlı tanıma — yeşil kutu, etiket ve LBPH mesafesi (`Yunus`, mesafe 55 < eşik 80)**
+**Canlı tanıma — yeşil kutu, etiket ve LBPH mesafesi (`Yunus`, mesafe 35 < eşik 80)**
 
 ![Canlı tanıma](screenshots/04-canli-tanima.png)
 
