@@ -16,6 +16,10 @@ public class YuzAlgilayici : IDisposable
     public static readonly OpenCvSharp.Size StandartYuzBoyutu = new(150, 150);
 
     private readonly CascadeClassifier _siniflandirici;
+
+    // CascadeClassifier iş parçacığı güvenli değildir; kamera döngüsü ve
+    // arayüz aynı anda algılama yapabileceği için erişim kilitlenir.
+    private readonly object _kilit = new();
     private bool _atildi;
 
     /// <summary>Kullanılan cascade dosyasının tam yolu.</summary>
@@ -70,14 +74,58 @@ public class YuzAlgilayici : IDisposable
         // Histogram eşitleme, farklı ışık koşullarında algılamayı iyileştirir.
         Cv2.EqualizeHist(gri, gri);
 
-        Rect[] alanlar = _siniflandirici.DetectMultiScale(
-            gri,
-            scaleFactor: 1.1,
-            minNeighbors: 5,
-            flags: HaarDetectionTypes.ScaleImage,
-            minSize: new OpenCvSharp.Size(60, 60));
+        Rect[] alanlar;
+        lock (_kilit)
+        {
+            alanlar = _siniflandirici.DetectMultiScale(
+                gri,
+                scaleFactor: 1.1,
+                minNeighbors: 5,
+                flags: HaarDetectionTypes.ScaleImage,
+                minSize: new OpenCvSharp.Size(60, 60));
+        }
 
-        return alanlar.Select(a => new AlgilananYuz(a)).ToList();
+        return CakisanlariBirlestir(alanlar).Select(a => new AlgilananYuz(a)).ToList();
+    }
+
+    /// <summary>
+    /// Haar cascade aynı yüzü farklı ölçeklerde birden çok kez bulabilir.
+    /// Büyük ölçüde çakışan dikdörtgenlerden yalnızca en büyüğü tutulur.
+    /// </summary>
+    /// <param name="alanlar">Ham algılama sonuçları.</param>
+    /// <param name="esikOran">Çakışma oranı bu değerin üstündeyse aynı yüz sayılır.</param>
+    private static List<Rect> CakisanlariBirlestir(IEnumerable<Rect> alanlar, double esikOran = 0.45)
+    {
+        var sonuc = new List<Rect>();
+
+        // Büyükten küçüğe bakılır; büyük kutu korunur.
+        foreach (Rect aday in alanlar.OrderByDescending(a => a.Width * a.Height))
+        {
+            bool ayniYuz = sonuc.Any(tutulan => CakismaOrani(tutulan, aday) > esikOran);
+            if (!ayniYuz)
+            {
+                sonuc.Add(aday);
+            }
+        }
+
+        return sonuc;
+    }
+
+    /// <summary>İki dikdörtgenin kesişim / birleşim (IoU) oranını hesaplar.</summary>
+    private static double CakismaOrani(Rect birinci, Rect ikinci)
+    {
+        Rect kesisim = birinci.Intersect(ikinci);
+        if (kesisim.Width <= 0 || kesisim.Height <= 0)
+        {
+            return 0;
+        }
+
+        double kesisimAlani = (double)kesisim.Width * kesisim.Height;
+        double birlesimAlani = ((double)birinci.Width * birinci.Height)
+            + ((double)ikinci.Width * ikinci.Height)
+            - kesisimAlani;
+
+        return birlesimAlani <= 0 ? 0 : kesisimAlani / birlesimAlani;
     }
 
     /// <summary>

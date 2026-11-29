@@ -125,6 +125,10 @@ partial class AnaForm
         chkGizlilik.Location = new Point(500, 30);
         chkGizlilik.Size = new Size(190, 24);
 
+        // Gizlilik varsayılan olarak AÇIK gelir: uygulama ilk açıldığında
+        // ekranda yüz görünmez, kullanıcı isterse kapatır.
+        chkGizlilik.Checked = true;
+
         lblDurumGostergesi.Text = "KAMERA KAPALI";
         lblDurumGostergesi.Location = new Point(700, 12);
         lblDurumGostergesi.Size = new Size(200, 34);

@@ -19,11 +19,14 @@ public partial class AnaForm : Form
     /// <summary>Kameradan gelen en son kare (örnek eklemek için saklanır).</summary>
     private Mat? _sonKare;
 
+    /// <summary>Son karede bulunan yüzler; örnek eklerken yeniden algılama yapılmaz.</summary>
+    private IReadOnlyList<AlgilananYuz> _sonYuzler = Array.Empty<AlgilananYuz>();
+
     private readonly object _kareKilidi = new();
 
     // Onay kutularının değerleri arka plan iş parçacığından okunduğu için
     // doğrudan denetime erişmek yerine burada önbelleklenir.
-    private bool _gizlilikAcik;
+    private bool _gizlilikAcik = true;
     private bool _tanimaAcik = true;
 
     public AnaForm()
@@ -140,11 +143,12 @@ public partial class AnaForm : Form
             using Mat kopya = kare.Clone();
             IReadOnlyList<AlgilananYuz> yuzler = YuzleriIsle(kopya);
 
-            // Örnek ekleme için son kareyi sakla.
+            // Örnek ekleme için son kareyi ve bulunan yüzleri sakla.
             lock (_kareKilidi)
             {
                 _sonKare?.Dispose();
                 _sonKare = kare.Clone();
+                _sonYuzler = yuzler;
             }
 
             if (GizlilikAcikMi())
@@ -233,6 +237,7 @@ public partial class AnaForm : Form
             {
                 _sonKare?.Dispose();
                 _sonKare = goruntu.Clone();
+                _sonYuzler = yuzler;
             }
 
             using Mat cizili = goruntu.Clone();
@@ -273,9 +278,12 @@ public partial class AnaForm : Form
     private void BtnKameradanOrnek_Click(object? sender, EventArgs e)
     {
         Mat? kare;
+        IReadOnlyList<AlgilananYuz> yuzler;
+
         lock (_kareKilidi)
         {
             kare = _sonKare?.Clone();
+            yuzler = _sonYuzler;
         }
 
         if (kare is null)
@@ -286,7 +294,8 @@ public partial class AnaForm : Form
 
         using (kare)
         {
-            OrnekEkle(kare);
+            // Canlı görüntüde zaten bulunmuş yüzler kullanılır; yeniden algılanmaz.
+            OrnekEkle(kare, yuzler);
         }
     }
 
@@ -308,8 +317,14 @@ public partial class AnaForm : Form
         OrnekEkle(goruntu);
     }
 
-    /// <summary>Verilen görüntüdeki yüzleri etiketin veri kümesine ekler.</summary>
-    private void OrnekEkle(Mat goruntu)
+    /// <summary>
+    /// Verilen görüntüdeki yüzü etiketin veri kümesine ekler.
+    /// </summary>
+    /// <param name="goruntu">Kaynak görüntü.</param>
+    /// <param name="hazirYuzler">
+    /// Daha önce bulunmuş yüzler. Verilmezse görüntüde yeniden algılama yapılır.
+    /// </param>
+    private void OrnekEkle(Mat goruntu, IReadOnlyList<AlgilananYuz>? hazirYuzler = null)
     {
         string etiket = txtEtiket.Text.Trim();
         if (!VeriKumesi.EtiketGecerliMi(etiket, out string hataMetni))
@@ -327,7 +342,10 @@ public partial class AnaForm : Form
 
         try
         {
-            IReadOnlyList<AlgilananYuz> yuzler = _algilayici.Algila(goruntu);
+            IReadOnlyList<AlgilananYuz> yuzler = hazirYuzler is { Count: > 0 }
+                ? hazirYuzler
+                : _algilayici.Algila(goruntu);
+
             if (yuzler.Count == 0)
             {
                 Uyar("Görüntüde yüz bulunamadı. Kameraya düz bakın ve ışığı artırın.");
