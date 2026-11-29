@@ -389,9 +389,12 @@ public partial class AnaForm : Form
             _tanimlayici.Egit(goruntular, kimlikler, etiketAdlari);
 
             DurumYaz($"Model eğitildi: {etiketAdlari.Count} etiket, {goruntular.Count} örnek. Kaydedildi: {Path.GetFileName(_tanimlayici.ModelYolu)}");
+            // Not: Tam dosya yolu gösterilmez; yol kullanıcı adını içerdiği için
+            // ekran görüntüsü paylaşıldığında kişisel bilgi sızdırabilir.
             MessageBox.Show(
                 $"Model başarıyla eğitildi.\n\nEtiketler: {string.Join(", ", etiketAdlari)}\n"
-                + $"Toplam örnek: {goruntular.Count}\nModel dosyası: {_tanimlayici.ModelYolu}",
+                + $"Toplam örnek: {goruntular.Count}\n"
+                + $"Model dosyası: {Path.GetFileName(_tanimlayici.ModelYolu)} (uygulama klasöründe)",
                 "Eğitim tamamlandı",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);

@@ -144,7 +144,7 @@ Kamera döngüsü arka planda çalışır. İki ayrıntı önemlidir:
 
 ![Eğitim tamamlandı](screenshots/03-egitim-tamamlandi.png)
 
-**Canlı tanıma — yeşil kutu, etiket ve LBPH mesafesi**
+**Canlı tanıma — yeşil kutu, etiket ve LBPH mesafesi (`Yunus-Gozluklu`, mesafe 70 < eşik 80)**
 
 ![Canlı tanıma](screenshots/04-canli-tanima.png)
 
@@ -152,11 +152,24 @@ Kamera döngüsü arka planda çalışır. İki ayrıntı önemlidir:
 
 ![Dosyadan algılama](screenshots/05-dosyadan-algilama.png)
 
+**Eşik davranışı — mesafe 80'in üstünde kalan yüz kırmızı "Bilinmiyor" kutusuyla gösterilir**
+
+![Bilinmiyor eşiği](screenshots/06-bilinmiyor-esigi.png)
+
+> Bu karede iki kutu var: soldaki gerçek yüz `Yunus-Gozluklu (77)` olarak tanındı,
+> sağdaki ise **düşük ışıkta oluşan bir yanlış pozitif algılamadır**. Haar cascade
+> orayı yüz sandı, fakat LBPH mesafesi **159** çıktığı için eşiğin (80) çok üstünde
+> kaldı ve `Bilinmiyor` olarak işaretlendi. Yani eşik mekanizması, algılama hatalarının
+> yanlış bir kişiye etiketlenmesini engelliyor.
+
 ## Bilinen sınırlamalar / geliştirme notları
 
 - **Haar cascade yalnızca cepheden bakan yüzleri** iyi bulur. Profilden,
   çok eğik veya düşük ışıkta algılama başarısız olabilir. Test sırasında arkadan
-  ışık geldiğinde algılama belirgin biçimde zorlandı.
+  ışık geldiğinde algılama belirgin biçimde zorlandı; karanlık ortamda ise
+  yüz olmayan bölgeler **yanlış pozitif** olarak işaretlenebildi (bkz. son ekran
+  görüntüsü). Bu durumda eşik devreye girip sonucu `Bilinmiyor` yapıyor.
+  `minNeighbors` değerini artırmak yanlış pozitifleri azaltır.
 - **LBPH basit bir yöntemdir.** Işık, açı ve mesafe değişimlerine duyarlıdır;
   az örnekle eğitildiğinde yanlış eşleşme olabilir. Modern alternatifler
   (FaceNet, ArcFace gibi gömme tabanlı yöntemler) çok daha başarılıdır.
