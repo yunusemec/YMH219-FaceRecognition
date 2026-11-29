@@ -21,6 +21,11 @@ public partial class AnaForm : Form
 
     private readonly object _kareKilidi = new();
 
+    // Onay kutularının değerleri arka plan iş parçacığından okunduğu için
+    // doğrudan denetime erişmek yerine burada önbelleklenir.
+    private bool _gizlilikAcik;
+    private bool _tanimaAcik = true;
+
     public AnaForm()
     {
         InitializeComponent();
@@ -42,6 +47,11 @@ public partial class AnaForm : Form
         btnModeliYukle.Click += BtnModeliYukle_Click;
         btnEtiketiSil.Click += BtnEtiketiSil_Click;
         numEsik.ValueChanged += (_, _) => _tanimlayici.Esik = (double)numEsik.Value;
+
+        chkGizlilik.CheckedChanged += (_, _) => Volatile.Write(ref _gizlilikAcik, chkGizlilik.Checked);
+        chkTanimaAcik.CheckedChanged += (_, _) => Volatile.Write(ref _tanimaAcik, chkTanimaAcik.Checked);
+        Volatile.Write(ref _gizlilikAcik, chkGizlilik.Checked);
+        Volatile.Write(ref _tanimaAcik, chkTanimaAcik.Checked);
 
         _kamera.KareHazir += Kamera_KareHazir;
         _kamera.Hata += (_, mesaj) => GuvenliCalistir(() => DurumYaz(mesaj));
@@ -137,6 +147,11 @@ public partial class AnaForm : Form
                 _sonKare = kare.Clone();
             }
 
+            if (GizlilikAcikMi())
+            {
+                GoruntuCizici.YuzleriBulaniklastir(kopya, yuzler);
+            }
+
             GoruntuCizici.YuzleriCiz(kopya, yuzler);
             GoruntuyuGoster(kopya, yuzler.Count);
         }
@@ -145,6 +160,9 @@ public partial class AnaForm : Form
             GuvenliCalistir(() => DurumYaz($"Görüntü işleme hatası: {hata.Message}"));
         }
     }
+
+    /// <summary>Gizlilik modunun açık olup olmadığını döndürür (iş parçacığı güvenli).</summary>
+    private bool GizlilikAcikMi() => Volatile.Read(ref _gizlilikAcik);
 
     /// <summary>Görüntüdeki yüzleri bulur ve istenirse tanır.</summary>
     private IReadOnlyList<AlgilananYuz> YuzleriIsle(Mat goruntu)
@@ -156,7 +174,7 @@ public partial class AnaForm : Form
 
         IReadOnlyList<AlgilananYuz> yuzler = _algilayici.Algila(goruntu);
 
-        bool tanimaYapilsin = chkTanimaAcik.Checked && _tanimlayici.ModelHazir;
+        bool tanimaYapilsin = Volatile.Read(ref _tanimaAcik) && _tanimlayici.ModelHazir;
         if (!tanimaYapilsin)
         {
             return yuzler;
@@ -218,6 +236,11 @@ public partial class AnaForm : Form
             }
 
             using Mat cizili = goruntu.Clone();
+            if (GizlilikAcikMi())
+            {
+                GoruntuCizici.YuzleriBulaniklastir(cizili, yuzler);
+            }
+
             GoruntuCizici.YuzleriCiz(cizili, yuzler);
             GoruntuCizici.BilgiYaz(cizili, $"{Path.GetFileName(dosya)} - {yuzler.Count} yuz");
             GoruntuyuGoster(cizili, yuzler.Count);

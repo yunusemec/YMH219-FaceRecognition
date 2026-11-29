@@ -10,6 +10,7 @@ partial class AnaForm
     private Button btnKameraDurdur = null!;
     private Button btnGoruntuSec = null!;
     private CheckBox chkTanimaAcik = null!;
+    private CheckBox chkGizlilik = null!;
     private Label lblDurumGostergesi = null!;
 
     // --- Görüntü ---
@@ -64,6 +65,7 @@ partial class AnaForm
         btnKameraDurdur = new Button();
         btnGoruntuSec = new Button();
         chkTanimaAcik = new CheckBox();
+        chkGizlilik = new CheckBox();
         lblDurumGostergesi = new Label();
         goruntuPanel = new Panel();
         resimKutusu = new PictureBox();
@@ -115,12 +117,16 @@ partial class AnaForm
         btnGoruntuSec.FlatStyle = FlatStyle.System;
 
         chkTanimaAcik.Text = "Tanımayı uygula";
-        chkTanimaAcik.Location = new Point(500, 18);
-        chkTanimaAcik.Size = new Size(140, 24);
+        chkTanimaAcik.Location = new Point(500, 6);
+        chkTanimaAcik.Size = new Size(150, 24);
         chkTanimaAcik.Checked = true;
 
+        chkGizlilik.Text = "Gizlilik: yüzü bulanıklaştır";
+        chkGizlilik.Location = new Point(500, 30);
+        chkGizlilik.Size = new Size(190, 24);
+
         lblDurumGostergesi.Text = "KAMERA KAPALI";
-        lblDurumGostergesi.Location = new Point(648, 12);
+        lblDurumGostergesi.Location = new Point(700, 12);
         lblDurumGostergesi.Size = new Size(200, 34);
         lblDurumGostergesi.TextAlign = ContentAlignment.MiddleCenter;
         lblDurumGostergesi.BackColor = Color.Gainsboro;
@@ -132,6 +138,7 @@ partial class AnaForm
         ustPanel.Controls.Add(btnKameraDurdur);
         ustPanel.Controls.Add(btnGoruntuSec);
         ustPanel.Controls.Add(chkTanimaAcik);
+        ustPanel.Controls.Add(chkGizlilik);
         ustPanel.Controls.Add(lblDurumGostergesi);
 
         // ---------- Görüntü alanı ----------

@@ -17,6 +17,42 @@ public static class GoruntuCizici
     private static readonly Scalar BilinmeyenRenk = new(60, 60, 230);   // BGR: kırmızı
     private static readonly Scalar SadeceAlgiRenk = new(230, 180, 60);  // BGR: mavi
 
+    /// <summary>
+    /// Gizlilik modu: yüz bölgelerini bulanıklaştırır.
+    /// Dikdörtgen ve etiket görünür kalır, yalnızca yüz pikselleri gizlenir.
+    /// Eğitim verisi bundan etkilenmez; yalnızca ekranda gösterilen görüntü değişir.
+    /// </summary>
+    public static void YuzleriBulaniklastir(Mat goruntu, IReadOnlyList<AlgilananYuz> yuzler)
+    {
+        ArgumentNullException.ThrowIfNull(goruntu);
+        ArgumentNullException.ThrowIfNull(yuzler);
+
+        foreach (AlgilananYuz yuz in yuzler)
+        {
+            // Yüz kutusunu her yönde %25 genişleterek saç, çene ve kulakları da kapat.
+            int payX = (int)(yuz.Alan.Width * 0.25);
+            int payY = (int)(yuz.Alan.Height * 0.25);
+            var genis = new Rect(
+                yuz.Alan.X - payX,
+                yuz.Alan.Y - payY,
+                yuz.Alan.Width + (2 * payX),
+                yuz.Alan.Height + (2 * payY));
+
+            Rect guvenli = genis.Intersect(new Rect(0, 0, goruntu.Width, goruntu.Height));
+            if (guvenli.Width <= 2 || guvenli.Height <= 2)
+            {
+                continue;
+            }
+
+            using Mat bolge = new(goruntu, guvenli);
+
+            // Önce çok küçült sonra büyüt: geri döndürülemez piksel kaybı (mozaik).
+            using var kucuk = new Mat();
+            Cv2.Resize(bolge, kucuk, new Size(8, 8), interpolation: InterpolationFlags.Area);
+            Cv2.Resize(kucuk, bolge, guvenli.Size, interpolation: InterpolationFlags.Nearest);
+        }
+    }
+
     /// <summary>Verilen yüzleri görüntü üzerine çizer (görüntü yerinde değiştirilir).</summary>
     public static void YuzleriCiz(Mat goruntu, IReadOnlyList<AlgilananYuz> yuzler)
     {
